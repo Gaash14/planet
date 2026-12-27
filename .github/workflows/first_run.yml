@@ -1,0 +1,40 @@
+name: First Daily Cinema Schedule Update
+
+on:
+  workflow_dispatch: # Allows external API triggers
+
+permissions:
+  contents: write
+
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Execute script (Generates first-schedule.json)
+        run: python first.py
+
+      - name: Update Secret Gist
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GIST_ID: 'a12b463cc829c43a7ab0bf8385f1be63'
+        run: |
+          CONTENT=$(jq -Rs . first-schedule.json)
+          curl -X PATCH \
+            -H "Authorization: Bearer $GIST_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/gists/$GIST_ID \
+            -d "{\"files\": {\"first-schedule.json\": {\"content\": $CONTENT}}}"

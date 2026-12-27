@@ -1,0 +1,33 @@
+name: Weekly Cinema Schedule Update
+
+on:
+  workflow_dispatch: # Allows external API triggers
+
+permissions:
+  contents: write
+
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Execute script (Generates week.json)
+        run: python week.py
+
+      - name: Update Secret Gist
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GIST_ID: 'c1bf8225c25da006467431d8db3bc2a0'
+        run: python upload_gist.py
